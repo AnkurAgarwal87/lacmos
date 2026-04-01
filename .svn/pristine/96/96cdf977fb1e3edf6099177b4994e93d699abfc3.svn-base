@@ -1,0 +1,14 @@
+package com.nic.lacmos.dto;
+
+import lombok.Data;
+
+@Data
+public class DocumentDTO {
+
+	private String docsSubmissionInfoGuid;
+    private String documentCode;
+    private String docsNameEn;
+    private String docsInfoDescription;
+    private String fileName;
+    private String fileBase64;
+}

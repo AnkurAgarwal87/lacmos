@@ -1,0 +1,14 @@
+package com.nic.lacmos.dto;
+
+import lombok.Data;
+
+@Data
+public class BillSummaryDTO {
+
+	private Double professionalFee;
+    private Double clerkage;
+    private Double perHearing;
+    private Double draftingFee;
+    private Double miscExpenses;
+    private Double total;
+}

@@ -1,0 +1,23 @@
+package com.nic.lacmos.dto;
+
+import java.math.BigDecimal;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class BillSummaryResponse {
+
+	private BigDecimal professionalFee;
+    private BigDecimal clerkageCharge;
+    private BigDecimal hearingCharge;
+    private BigDecimal additionalHearingCharge;
+    private BigDecimal draftingFee;
+    private BigDecimal miscExpense;
+    private BigDecimal total;
+
+    // getters and setters
+}

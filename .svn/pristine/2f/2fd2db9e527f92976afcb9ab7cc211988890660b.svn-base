@@ -1,0 +1,12 @@
+package com.nic.lacmos.repository;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import com.nic.lacmos.model.LawCaseBillDispatchDetail;
+
+@Repository
+public interface LawCaseBillDispatchRepository extends JpaRepository<LawCaseBillDispatchDetail, Long>{
+
+	
+}

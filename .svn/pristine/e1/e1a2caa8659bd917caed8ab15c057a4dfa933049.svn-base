@@ -1,0 +1,13 @@
+package com.nic.lacmos.repository;
+
+import java.util.UUID;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import com.nic.lacmos.model.RefCaseAdvocate;
+
+@Repository
+public interface RefCaseAdvocateRepository extends JpaRepository<RefCaseAdvocate, UUID> {
+	
+}

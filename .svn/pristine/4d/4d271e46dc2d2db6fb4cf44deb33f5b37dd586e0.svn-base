@@ -1,0 +1,249 @@
+package com.nic.lacmos.service;
+
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nic.lacmos.constant.AppConstant;
+import com.nic.lacmos.dto.AdvocateDetailDTO;
+import com.nic.lacmos.dto.CaseMasterRequestDTO;
+import com.nic.lacmos.dto.CaseMasterResponseDTO;
+import com.nic.lacmos.dto.DocumentDTO;
+import com.nic.lacmos.dto.IgnoreFileBase64Mixin;
+import com.nic.lacmos.model.AdvocateDetail;
+import com.nic.lacmos.model.CaseMaster;
+import com.nic.lacmos.model.RefCaseAdvocate;
+import com.nic.lacmos.model.RequestRegDocs;
+import com.nic.lacmos.repository.CaseMasterRepository;
+import com.nic.lacmos.repository.RefCaseAdvocateRepository;
+import com.nic.lacmos.repository.RequestRegDocsRepository;
+import com.nic.lacmos.util.RandomNumberGenerator;
+
+import jakarta.transaction.Transactional;
+
+@Service
+public class CaseMasterService {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(CaseMasterService.class);
+
+	@Autowired
+	private CaseMasterRepository caseMasterRepo;
+
+	@Autowired
+	private RefCaseAdvocateRepository advocateRepo;
+
+	@Autowired
+	private RequestRegDocsRepository requestRegDocsRepository;
+
+	@Autowired
+	private AdvocateDetailService advocateService;
+
+	@Transactional
+	public UUID saveCase(CaseMasterRequestDTO dto, List<DocumentDTO> documents, String docId) {
+
+		// UUID caseGuid = UUID.randomUUID();
+		UUID caseGuid;
+		CaseMaster caseMaster;
+		// AdvocateDetailDTO advocateDTO = dto.getAdvocateDetailGuid();
+		UUID advocateDetailGuid = dto.getAdvocateDetailGuid();
+		AdvocateDetail advocateDetail = advocateService.getAdvocateByAdvocateDetail(advocateDetailGuid);
+
+		if (dto.getCaseGuid() != null) {
+			// UPDATE
+			caseGuid = dto.getCaseGuid();
+
+			caseMaster = caseMasterRepo.findById(caseGuid).orElseThrow(() -> new RuntimeException("Case not found"));
+
+			// caseMaster.setModifiedBy("Advocate");
+			// caseMaster.setModifiedDate(LocalDateTime.now());
+		}
+
+		else {
+			// ---------- Save Case Master ----------
+			caseGuid = UUID.randomUUID();
+			caseMaster = new CaseMaster();
+			caseMaster.setCaseMasterGuid(caseGuid);
+
+			caseMaster.setCreatedBy("Advocate");
+			caseMaster.setCreatedDate(LocalDateTime.now());
+			caseMaster.setCreatedIpAddr("120");
+			caseMaster.setCreatedUri("/doc");
+			String registrationNumber = RandomNumberGenerator.randomNumber();
+			caseMaster.setRegistrationNumber(registrationNumber);
+		}
+
+		caseMaster.setCaseTypeGuid(UUID.fromString(dto.getCaseTypeGuid()));
+		caseMaster.setCourtNameGuid(UUID.fromString(dto.getCourtNameGuid()));
+
+		caseMaster.setCaseNumber(dto.getCaseNumber());
+		caseMaster.setMrNumber(dto.getMasterRegistrationNumber());
+
+		caseMaster.setPetitioner(dto.getPlaintiffName());
+		caseMaster.setRespondent(dto.getDefendantName());
+
+		// caseMaster.setCaseYear(Integer.parseInt(dto.getCaseYear()));
+		Integer caseYear = null;
+
+		if (dto.getCaseYear() != null && !dto.getCaseYear().isEmpty()) {
+			caseYear = Integer.parseInt(dto.getCaseYear());
+		}
+		caseMaster.setCaseYear(caseYear);
+		caseMaster.setCaseTitle(dto.getCaseTitle());
+		caseMaster.setCaseDescription(dto.getCaseDescription());
+
+		caseMaster.setRegistrationDate(LocalDateTime.now());
+		caseMaster.setCasePriority(dto.getCasePriority());
+
+		LOGGER.info("mr_entry_date={}", dto.getMr_entry_date());
+		LOGGER.info("caseRegisteredDate={}", dto.getCaseRegisteredDate());
+
+		caseMaster.setMr_entry_date(OffsetDateTime.parse(dto.getMr_entry_date()).toLocalDateTime());
+
+		/*
+		 * caseMaster.setRegistrationDate(
+		 * OffsetDateTime.parse(dto.getCaseRegisteredDate()).toLocalDateTime() );
+		 */
+		caseMaster.setRegistrationDate(dto.getCaseRegisteredDate() != null
+				? OffsetDateTime.parse(dto.getCaseRegisteredDate()).toLocalDateTime()
+				: null);
+		// caseMaster.setMr_entry_date(dto.getMr_entry_date());
+		// caseMaster.setDocId(docId);
+
+		caseMaster.setStatusCode(
+				(dto.getCaseNumber() != null && !dto.getCaseNumber().trim().isEmpty()) ? AppConstant.CASE_SUBMITTED
+						: AppConstant.CASE_DRAFTED);
+
+		caseMasterRepo.save(caseMaster);
+
+		// -------------------------
+		// 2️⃣ Save REF_CASE_ADVOCATE
+		// -------------------------
+		RefCaseAdvocate existingRef = advocateRepo.findByCaseMasterGuid(caseGuid);
+		if (existingRef != null) {
+
+			// UPDATE
+			existingRef.setAdvocateDetailGuid(advocateDetail.getAdvocateDetailGuid());
+			// existingRef.setModifiedBy("SYSTEM");
+			// existingRef.setModifiedDate(LocalDateTime.now());
+
+			advocateRepo.save(existingRef);
+		} else {
+
+			if (advocateDetail != null && advocateDetail.getAdvocateDetailGuid() != null) {
+
+				// RefCaseAdvocate ref = new RefCaseAdvocate();
+				// INSERT
+				RefCaseAdvocate ref = new RefCaseAdvocate();
+				ref.setRefCaseAdvocateGuid(UUID.randomUUID());
+				ref.setCaseMasterGuid(caseGuid);
+				ref.setAdvocateDetailGuid(advocateDetail.getAdvocateDetailGuid());
+
+				// Optional
+				ref.setPartyRole("PETITIONER"); // or RESPONDENT / BOTH
+
+				ref.setIsActive(true);
+				ref.setCreatedBy("SYSTEM");
+				ref.setCreatedDate(LocalDateTime.now());
+				ref.setCreatedIpAddr("127.0.0.1");
+				ref.setCreatedUri("/api/case/save");
+
+				advocateRepo.save(ref);
+			}
+		}
+
+		// ---------- Save Documents ----------
+		ObjectMapper objectMapper = new ObjectMapper();
+		objectMapper.addMixIn(DocumentDTO.class, IgnoreFileBase64Mixin.class);
+
+		for (DocumentDTO doc : documents) {
+
+			RequestRegDocs existingDoc = requestRegDocsRepository
+					.findByCaseMasterGuidAndDocsSubmissionInfoGuid(caseGuid, doc.getDocsSubmissionInfoGuid());
+
+			if (existingDoc != null) {
+
+				// UPDATE
+				existingDoc.setDocsUri(doc.getFileName());
+				existingDoc.setMongoDocId(docId);
+				existingDoc.setModifiedBy("Advocate");
+				existingDoc.setModifiedDate(LocalDateTime.now());
+				existingDoc.setModifiedIpAddr("120");
+
+				requestRegDocsRepository.save(existingDoc);
+			} else {
+
+				RequestRegDocs req = new RequestRegDocs();
+
+				req.setRequestDocsGuid(UUID.randomUUID());
+				req.setCaseMasterGuid(caseGuid);
+				req.setDocsSubmissionInfoGuid(doc.getDocsSubmissionInfoGuid());
+				req.setDocsUri(doc.getFileName());
+				req.setMongoDocId(docId);
+
+				try {
+					req.setDocsDetailInfoJson(objectMapper.writeValueAsString(doc));
+				} catch (JsonProcessingException e) {
+					throw new RuntimeException("Failed to convert document to JSON", e);
+				}
+
+				// ----- Mandatory DB fields -----
+				req.setIsDrafted(false);
+				req.setIsSubmitted(false);
+				req.setIsActive(true);
+
+				req.setCreatedBy("Advocate");
+				req.setCreatedDate(LocalDateTime.now());
+				req.setCreatedIpAddr("120");
+
+				requestRegDocsRepository.save(req);
+			}
+		}
+
+		return caseGuid;
+	}
+
+	public List<CaseMasterResponseDTO> fetchAllCases() {
+
+		return caseMasterRepo.findAll().stream().map(caseMaster -> {
+			CaseMasterResponseDTO dto = new CaseMasterResponseDTO();
+
+			// dto.setCaseMasterGuid(caseMaster.getCaseMasterGuid());
+			// dto.setCaseTypeGuid(caseMaster.getCaseTypeGuid());
+			// dto.setCourtTypeGuid(caseMaster.getCourtTypeGuid());
+			// dto.setCourtNameGuid(caseMaster.getCourtNameGuid());
+
+			dto.setCaseNumber(caseMaster.getCaseNumber());
+			dto.setMrNumber(caseMaster.getMrNumber());
+			dto.setPetitioner(caseMaster.getPetitioner());
+			dto.setRespondent(caseMaster.getRespondent());
+
+			// dto.setCaseYear(caseMaster.getCaseYear());
+			dto.setCaseTitle(caseMaster.getCaseTitle());
+			dto.setCaseDescription(caseMaster.getCaseDescription());
+
+			dto.setFilingDate(caseMaster.getFilingDate());
+			// dto.setRegistrationDate(caseMaster.getRegistrationDate());
+			dto.setCasePriority(caseMaster.getCasePriority());
+
+			// dto.setDocId(caseMaster.getDocId());
+			dto.setCreatedDate(caseMaster.getCreatedDate());
+
+			return dto;
+		}).collect(Collectors.toList());
+	}
+
+	public boolean isMrNumberExists(String mrNumber) {
+		return caseMasterRepo.existsByMrNumberIgnoreCase(mrNumber);
+	}
+
+}

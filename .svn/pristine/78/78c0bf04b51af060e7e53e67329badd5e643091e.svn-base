@@ -1,0 +1,98 @@
+package com.nic.lacmos.service;
+
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestTemplate;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nic.lacmos.dto.DocumentDTO;
+import com.nic.lacmos.dto.DocumentUploadResponse;
+import com.nic.lacmos.dto.FetchDocumentResponseDTO;
+
+@Service
+public class DocumentService {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(DocumentService.class);
+	private final RestTemplate restTemplate = new RestTemplate();
+
+	public String uploadBase64Document(List<DocumentDTO> document, String authorization) throws Exception {
+
+		// LOGGER.info("uploadDocument() method call in DocumentMongoServiceImpl");
+		DocumentDTO docRequest = document.get(0);
+		String fileBase64 = docRequest.getFileBase64();
+		String fileName = docRequest.getFileName();
+		//String contentType = docRequest.getFileType();
+
+		// String contentType="application/pdf";
+
+		String url = "https://stag.mcdonline.nic.in/swagamservice/docrepo/addDocument";// URL to upload the document
+
+		// 🧾 Build request body
+		Map<String, Object> requestBody = new HashMap<>();
+		requestBody.put("name", fileName);
+		requestBody.put("document", fileBase64); // already Base64
+		requestBody.put("contentType", "application/pdf"); // application/pdf
+
+		// 🌐 Headers
+		HttpHeaders headers = new HttpHeaders();
+		headers.setContentType(MediaType.APPLICATION_JSON);
+		headers.set("Authorization", authorization);
+		// headers.set("Authorization", "Bearer " + authorization);
+
+		HttpEntity<Map<String, Object>> entity = new HttpEntity<>(requestBody, headers);
+
+		ResponseEntity<String> response = restTemplate.postForEntity(url, entity, String.class);
+		String responseBody = response.getBody();
+		System.out.println("API RESPONSE: " + responseBody);
+		ObjectMapper mapper = new ObjectMapper();
+		DocumentUploadResponse uploadResponse = mapper.readValue(response.getBody(), DocumentUploadResponse.class);
+
+		String docId = uploadResponse.getDocId();
+		System.out.println("DOC ID = " + docId);
+		return docId;
+
+	}
+
+	public FetchDocumentResponseDTO fetchDocument(String docId, String token) {
+		// LOGGER.info("fetchDocument() method call in DocumentMongoServiceImpl");
+		String url = "https://stag.mcdonline.nic.in/swagamservice/docrepo/get/" + docId;
+
+		HttpHeaders headers = new HttpHeaders();
+		headers.setBearerAuth(token);
+
+		// 🔑 REQUIRED (this fixes 415)
+		headers.setContentType(MediaType.APPLICATION_JSON);
+		headers.setAccept(List.of(MediaType.APPLICATION_JSON));
+		HttpEntity<Void> entity = new HttpEntity<>(headers);
+		try {
+			ResponseEntity<FetchDocumentResponseDTO> response = restTemplate.exchange(url, HttpMethod.GET, entity,
+					FetchDocumentResponseDTO.class);
+			// ResponseEntity<String> response = restTemplate.exchange(url, HttpMethod.GET,
+			// entity, String.class);
+			FetchDocumentResponseDTO body = response.getBody();
+			return body;
+
+		} catch (Exception ex) {
+
+			// 🔴 Any unexpected error
+			LOGGER.error("Unexpected error while fetching document", ex);
+			// throw new DocumentFetchException("Internal error while fetching document");
+			throw ex;
+		}
+	}
+
+}

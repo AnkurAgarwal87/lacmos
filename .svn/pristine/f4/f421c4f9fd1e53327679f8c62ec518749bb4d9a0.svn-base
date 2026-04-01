@@ -1,0 +1,38 @@
+package com.nic.lacmos.property.reader;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Properties;
+
+import org.springframework.stereotype.Component;
+
+@Component
+public class PropertyReader {
+
+    private static final Properties properties = new Properties();
+
+    public PropertyReader() {
+        loadProperties("application.properties");
+        loadProperties("application-beta.properties");
+        loadProperties("application-local.properties");
+    }
+
+    private void loadProperties(String fileName) {
+        try (InputStream input = getClass()
+                .getClassLoader()
+                .getResourceAsStream(fileName)) {
+
+            if (input != null) {
+                properties.load(input);
+            } else {
+                System.out.println("Warning: Unable to find " + fileName);
+            }
+        } catch (IOException ex) {
+            ex.printStackTrace();
+        }
+    }
+
+    public String getProperty(String key) {
+        return properties.getProperty(key);
+    }
+}

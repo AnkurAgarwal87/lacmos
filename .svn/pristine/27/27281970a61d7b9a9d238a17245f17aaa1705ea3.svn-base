@@ -1,0 +1,11 @@
+package com.nic.lacmos.repository;
+
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.nic.lacmos.model.RequestRegDocs;
+
+public interface RequestRegDocsRepository extends JpaRepository<RequestRegDocs, String> {
+
+	
+}

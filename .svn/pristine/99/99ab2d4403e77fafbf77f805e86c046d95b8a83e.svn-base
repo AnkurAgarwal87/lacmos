@@ -1,0 +1,19 @@
+package com.nic.lacmos.dto;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+import lombok.Data;
+
+@Data
+public class SecLawBillRequest {
+
+	//private SecLawCaseDispatchDetailDTO SEC_LAW_CASE_DISPATCH_DETAIL;
+
+    //private AdvocateBillDocumentsDTO AdvocateBillDocuments;
+	
+	@JsonProperty("SEC_LAW_CASE_DISPATCH_DETAIL")
+    private SecLawCaseDispatchDetailDTO secLawCaseDispatchDetail;
+
+    @JsonProperty("AdvocateBillDocuments")
+    private AdvocateBillDocumentsDTO advocateBillDocuments;
+}

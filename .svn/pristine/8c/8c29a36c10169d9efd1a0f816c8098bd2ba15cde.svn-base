@@ -1,0 +1,71 @@
+package com.nic.lacmos.controller;
+
+import java.util.Map;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.nic.lacmos.dto.LawCaseBillDispatchRequestDTO;
+import com.nic.lacmos.dto.SecLawBillRequest;
+import com.nic.lacmos.dto.SecLawCaseDispatchDetailDTO;
+import com.nic.lacmos.model.LawCaseBillDispatchDetail;
+import com.nic.lacmos.service.LawCaseBillDispatchService;
+import com.nic.lacmos.util.JacksonJSONUtil;
+
+@CrossOrigin(origins = "*")
+@RestController
+@RequestMapping("/api/law")
+public class LawCaseBillDispatchController {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(LawCaseBillDispatchController.class);
+	
+	@Autowired
+	private LawCaseBillDispatchService service;
+
+    @PostMapping("/saveBillDetails")
+    public ResponseEntity<?> saveDispatch(
+            @RequestBody LawCaseBillDispatchRequestDTO request) {
+
+    	System.out.println("HELLO");
+        //LawCaseBillDispatchDetail saved = service.save(request);
+
+        /*return ResponseEntity.ok(
+                Map.of(
+                        "message", "Dispatch details saved successfully",
+                        "id", saved.getId()
+                )
+        );*/
+    	return ResponseEntity.ok(
+                Map.of(
+                        "message", "Dispatch details saved successfully",
+                        "id", ""
+                )
+        );
+    }
+    
+    @PostMapping("/bill/save-advocate-bill")
+    public ResponseEntity<?> saveAdvocateBill(
+            @RequestBody SecLawBillRequest request) {
+
+    	LOGGER.info("Dispatch Detail: {}", request.getSecLawCaseDispatchDetail());
+    	LOGGER.info("Documents Count: {}", 
+                 request.getAdvocateBillDocuments().getDocuments().size());
+    	SecLawCaseDispatchDetailDTO secLawCaseDispatchDetail = request.getSecLawCaseDispatchDetail();
+    	
+    	String billJson = JacksonJSONUtil.convertObjectToJson(secLawCaseDispatchDetail);
+    	
+    	
+
+        // service.save(request);
+
+        return ResponseEntity.ok("Saved successfully");
+    }
+	
+}
